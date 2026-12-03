@@ -1,0 +1,652 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How a sensor network measures a city's CO₂ | Sandeep Kodoli</title>
+<meta name="description" content="An interactive explainer of how city-wide CO₂ emissions are estimated from a BEACO₂N sensor network: measurements, background, WRF–STILT footprints, a prior inventory and Bayesian inversion, run live on a made-up city.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --ink:#15212b; --muted:#566673; --line:#d9e0e5;
+  --accent:#1f5f8b; --accent-soft:#e3edf4;
+  --emit:#b2182b; --uptake:#2166ac; --obs:#15212b; --prior:#d08a2a; --post:#1f5f8b; --truth:#2e8b57;
+  --display:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#10171d; --surface:#172129; --ink:#e4eaee; --muted:#9aabb8; --line:#2a3741;
+  --accent:#7fb6dc; --accent-soft:#1c2e3b; --obs:#e4eaee; --prior:#e3a84f; --post:#7fb6dc; --truth:#6fcf97; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15.5px;line-height:1.55}
+a{color:var(--accent)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.2;margin:0;text-wrap:balance}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(18px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--surface)}
+header.top .brand{font-family:var(--display);font-weight:600;font-size:17px;color:var(--ink);text-decoration:none}
+header.top .back{font-size:14px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;white-space:nowrap}
+header.top .back:hover{color:var(--ink);border-color:var(--accent)}
+
+.intro{max-width:1240px;margin:0 auto;padding:26px 18px 6px}
+.intro h1{font-size:clamp(26px,3.4vw,36px);margin:6px 0 10px}
+.intro p{max-width:760px;margin:0;color:var(--muted)}
+
+.app{max-width:1240px;margin:0 auto;padding:16px 18px 40px;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:18px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+
+.tabs{display:flex;gap:4px;padding:6px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1;min-width:max-content;background:none;border:0;border-radius:9px;padding:8px 12px;cursor:pointer;color:var(--muted);font-weight:500;font-size:14px;white-space:nowrap}
+.tabs button .k{font-family:var(--mono);font-size:12px;margin-right:6px;opacity:.8}
+.tabs button[aria-selected=true]{background:var(--accent-soft);color:var(--ink);font-weight:600}
+.tabs button:hover{color:var(--ink)}
+
+.mapwrap{position:relative;padding:12px}
+canvas#map{width:100%;aspect-ratio:4/3;display:block;border-radius:10px;cursor:pointer;touch-action:manipulation}
+.maptag{position:absolute;top:22px;left:22px;font-family:var(--mono);font-size:12px;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line);border-radius:999px;padding:3px 10px;pointer-events:none}
+.viewbar{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 6px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;flex-wrap:wrap}
+.seg button{background:none;border:0;padding:5px 11px;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--surface);font-weight:600}
+.legend{display:flex;align-items:center;gap:10px;padding:2px 14px 4px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.legend canvas{width:200px;height:12px;border-radius:3px;border:1px solid var(--line)}
+.timebar{display:flex;align-items:center;gap:10px;padding:8px 14px 14px;font-size:13.5px;flex-wrap:wrap}
+.timebar input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.timebar .when{font-family:var(--mono);font-size:12.5px;color:var(--muted);min-width:230px}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer;font-size:13.5px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+
+.colL,.colR{display:grid;gap:14px;align-content:start}
+.card{padding:16px 18px}
+.card h2{font-size:21px;margin:4px 0 8px}
+.card h3{font-size:16px;margin:0 0 8px}
+.card p{margin:0 0 9px}
+.card p:last-child{margin-bottom:0}
+.note{background:var(--accent-soft);border-radius:10px;padding:9px 12px;font-size:14px}
+.real{font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);margin-top:10px;padding-top:9px}
+.real b{color:var(--ink);font-weight:600}
+.ctl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:10px 0 0;font-size:14px}
+.ctl label{font-weight:500}
+.ctl output{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.ctl input[type=range]{grid-column:1/-1;accent-color:var(--accent);width:100%}
+.ctl .hint{grid-column:1/-1;font-size:12.5px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin-top:8px}
+.stats dt{color:var(--muted)}
+.stats dd{margin:0;font-family:var(--mono);font-size:13.5px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:baseline}
+svg.chart{width:100%;height:auto;display:block}
+svg.chart text{font-family:var(--body);font-size:11px;fill:var(--muted)}
+svg.chart .axis{stroke:var(--line)}
+.small{font-size:13px}
+.muted{color:var(--muted)}
+.hidden{display:none!important}
+
+.method{max-width:1240px;margin:0 auto;padding:0 18px 50px}
+.method .panel{padding:20px 22px}
+.method h2{font-size:22px;margin-bottom:10px}
+.method .eq{font-family:var(--display);font-size:19px;margin:6px 0 10px;overflow-x:auto;white-space:nowrap}
+.method .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px 30px}
+.method p{margin:0 0 10px}
+.method ul{margin:0 0 10px;padding-left:20px}
+footer{max-width:1240px;margin:0 auto;padding:0 18px 40px;color:var(--muted);font-size:13.5px}
+
+@media (max-width:960px){
+  .app{grid-template-columns:1fr}
+  .colL,.colR{display:contents}
+  #stepCard{order:1} #mapPanel{order:2} #tsCard{order:3} #totCard{order:4} #setCard{order:5}
+  .app{gap:14px}
+  .method .cols{grid-template-columns:1fr}
+  .timebar .when{min-width:0;width:100%}
+  .tabs{flex-wrap:wrap}
+  .tabs button{flex:1 1 30%;padding:7px 6px}
+  .maptag{font-size:11px;top:18px;left:18px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./">Sandeep Kodoli</a>
+  <a class="back" href="./#modelling">← How the Glasgow inversion works</a>
+</header>
+
+<section class="intro">
+  <p class="eyebrow">Interactive · Urban CO₂</p>
+  <h1>How a sensor network measures a whole city's CO₂</h1>
+  <p>No instrument can measure a city's emissions directly. Sensors only see CO₂ in the air around them. This tool walks through how I turn those readings into an emissions map and a city-wide total, using the same steps as my Glasgow work. It runs on a <b>made-up city</b> loosely shaped like Glasgow. Because we invented it, we know its true emissions, so you can check how close the method gets.</p>
+</section>
+
+<div class="app">
+  <div class="colL">
+  <div class="panel" id="mapPanel">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="viewbar hidden" id="viewbar">
+      <div class="seg" id="viewSeg" role="group" aria-label="Map view"></div>
+    </div>
+    <div class="mapwrap">
+      <canvas id="map" width="960" height="720" aria-label="Map of the made-up city"></canvas>
+      <div class="maptag" id="maptag">Sensors</div>
+    </div>
+    <div class="legend" id="legend"><span id="legLo"></span><canvas id="legBar" width="200" height="12"></canvas><span id="legHi"></span><span id="legTitle"></span></div>
+    <div class="timebar" id="timebar">
+      <button class="btn" id="playBtn" aria-label="Play through hours">▶ Play</button>
+      <input type="range" id="hour" min="0" max="0" value="0" aria-label="Hour of data">
+      <span class="when" id="when"></span>
+    </div>
+  </div>
+    <div class="panel card" id="setCard">
+      <h3>Experiment settings</h3>
+      <div class="row" style="margin-top:0">
+        <span class="small">Season</span>
+        <div class="seg" id="seasonSeg"><button data-v="winter" aria-pressed="true">Winter</button><button data-v="summer" aria-pressed="false">Summer</button></div>
+        <button class="btn" id="reseed">New weather</button>
+      </div>
+      <div class="ctl"><label for="days">Days of measurements</label><output id="daysOut"></output>
+        <input type="range" id="days" min="1" max="30" value="7">
+        <span class="hint">Four well-mixed afternoon hours are used each day.</span></div>
+      <div class="ctl"><label for="pu">Trust in the prior map (prior uncertainty)</label><output id="puOut"></output>
+        <input type="range" id="pu" min="5" max="150" step="5" value="50">
+        <span class="hint">50% is what I use for Glasgow.</span></div>
+      <div class="ctl"><label for="err">Sensor and model error</label><output id="errOut"></output>
+        <input type="range" id="err" min="0.5" max="8" step="0.5" value="3">
+        <span class="hint">Combined sensor, background and wind-model error for one hour.</span></div>
+    </div>
+  </div>
+
+  <aside class="colR">
+    <div class="panel card" id="stepCard" aria-live="polite">
+      <p class="eyebrow" id="stepNo">Step 1 of 5</p>
+      <h2 id="stepTitle"></h2>
+      <div id="stepBody"></div>
+      <div id="stepCtl"></div>
+      <div class="real" id="stepReal"></div>
+    </div>
+
+    <div class="panel card" id="tsCard">
+      <h3 id="tsTitle">Readings at the selected sensor</h3>
+      <svg class="chart" id="ts" viewBox="0 0 360 170"></svg>
+      <div class="small muted" id="tsLegend"></div>
+    </div>
+
+    <div class="panel card hidden" id="totCard">
+      <h3>City-wide total <span class="small muted" style="font-family:var(--body);font-weight:400">t CO₂ per hour, ±1σ</span></h3>
+      <svg class="chart" id="tot" viewBox="0 0 360 112"></svg>
+      <dl class="stats" id="totStats"></dl>
+    </div>
+
+  </aside>
+</div>
+
+<section class="method">
+  <div class="panel">
+    <p class="eyebrow">Under the hood</p>
+    <h2>The maths, and how the real Glasgow analysis differs</h2>
+    <p class="eq"><i>x̂</i> = <i>x</i><sub>a</sub> + <i>BH</i><sup>T</sup>(<i>HBH</i><sup>T</sup> + <i>R</i>)<sup>−1</sup>(<i>y</i> − <i>Hx</i><sub>a</sub>)</p>
+    <div class="cols">
+      <div>
+        <p>This page solves the equation above in your browser every time you change a setting. Here <i>y</i> is the CO₂ the sensors measured above background, <i>H</i> holds the footprints, <i>x</i><sub>a</sub> is the prior map, <i>B</i> says how much we trust it (each cell's uncertainty is a percentage of its emissions plus its plant uptake, and nearby cells allowed to be wrong together, over about 2 km), and <i>R</i> holds the sensor and model errors. The uncertainty of the city total comes from the posterior covariance <i>A</i> = (<i>H</i><sup>T</sup><i>R</i><sup>−1</sup><i>H</i> + <i>B</i><sup>−1</sup>)<sup>−1</sup>.</p>
+        <p>The made-up city is 16 × 12 km on a 1 km grid. Winds follow Glasgow's usual pattern: mostly from the south-west, sometimes swinging round. The footprints come from a simple plume model, not a real WRF–STILT run.</p>
+      </div>
+      <div>
+        <p>In the real Glasgow analysis:</p>
+        <ul>
+          <li>14 BEACO₂N nodes measure CO₂ continuously.</li>
+          <li>WRF simulates the weather at 300 m to 3 km resolution, and STILT traces air back from every sensor for every hour.</li>
+          <li>The prior is a gridded UK emissions inventory, given 50% uncertainty.</li>
+          <li>The model error changes through the day, smallest in the well-mixed afternoon.</li>
+          <li>Thousands of hours are inverted, month by month.</li>
+        </ul>
+        <p class="small">Paper: Kodoli et al., <i>Top-Down Tracking of Urban CO₂ Emissions with a Moderate-Cost Sensor Network: A Transferable Framework Tested in Glasgow</i> (submitted). Code: <a href="https://github.com/skodoli/GEMINOA_CO2INVERSION">GEMINOA_CO2INVERSION</a>. Data: <a href="https://doi.org/10.5281/zenodo.24278839">Zenodo</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<footer>Part of the GEMINOA project at the University of Strathclyde, with UC Berkeley's BEACO₂N team. All numbers on this page come from the made-up city, not from Glasgow.</footer>
+
+<script>
+(function(){
+'use strict';
+/* =================== utilities =================== */
+const $=id=>document.getElementById(id);
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function gaussFn(r){return ()=>{let u=0,v=0;while(u===0)u=r();while(v===0)v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);};}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* =================== the made-up city =================== */
+const NX=16,NY=12,N=NX*NY;
+const idx=(x,y)=>y*NX+x;
+const riverY=x=>5.0+0.9*Math.sin((x+0.5)*0.55);
+const CENTRE=[8.5,6.9];
+const ROAD=[[0,3.6],[4,4.6],[7,6.2],[9.5,7.7],[12,7.6],[16,9.6]];
+function distSeg(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1];const t=clamp(((px-a[0])*dx+(py-a[1])*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(px-a[0]-t*dx,py-a[1]-t*dy);}
+const PARKS=new Set([[5,8],[5,9],[6,9],[3,1],[4,1],[3,2],[4,2],[5,1],[11,10],[12,10],[11,11],[10,4],[14,2],[14,3]].map(([x,y])=>idx(x,y)));
+const HOTSPOT=idx(5,3);
+const land=new Array(N), anthro=new Float64Array(N), anthroPrior=new Float64Array(N);
+for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){
+  const i=idx(x,y),cx=x+.5,cy=y+.5;
+  const water=Math.abs(cy-riverY(x))<0.5;
+  let road=false; for(let k=0;k<ROAD.length-1;k++) if(distSeg(cx,cy,ROAD[k],ROAD[k+1])<0.55) road=true;
+  const r2=(cx-CENTRE[0])**2+(cy-CENTRE[1])**2;
+  const urban=7.5*Math.exp(-r2/(2*2.3*2.3));
+  const edge=Math.min(cx,NX-cx,cy,NY-cy);
+  const sub=0.6+0.5*clamp(edge/3,0,1);
+  let a=urban+sub;
+  if(PARKS.has(i)) a=0.25;
+  if(road&&!water) a+=2.2;
+  if(water) a=0.05;
+  land[i]=water?'water':PARKS.has(i)?'park':road?'road':'urban';
+  anthro[i]=a;
+}
+anthro[HOTSPOT]+=7;            // an industrial site
+// prior inventory: smoother, a bit too high in the centre, and it misses the industrial site
+for(let y=0;y<NY;y++)for(let x=0;x<NX;x++){
+  let s=0,w=0;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=NX||yy>=NY)continue;const ww=(dx||dy)?0.5:1;s+=ww*(idx(xx,yy)===HOTSPOT?anthro[HOTSPOT]-7:anthro[idx(xx,yy)]);w+=ww;}
+  const r2=(x+.5-CENTRE[0])**2+(y+.5-CENTRE[1])**2;
+  anthroPrior[idx(x,y)]=(s/w)*(1.0+0.35*Math.exp(-r2/(2*2.5*2.5)));
+}
+function bio(i,season){
+  if(land[i]==='water')return 0;
+  if(season==='summer') return land[i]==='park'?-3.2:land[i]==='road'?-0.3:-0.9*clamp(1.6-anthro[i]/5,0.15,1.3);
+  return land[i]==='park'?0.35:0.15;
+}
+function truthMap(season){const t=new Float64Array(N);for(let i=0;i<N;i++)t[i]=anthro[i]*(season==='winter'?1.25:0.92)+bio(i,season);return t;}
+let priorGross=new Float64Array(N);
+function priorMap(season){const p=new Float64Array(N);for(let i=0;i<N;i++){const b=0.65*bio(i,season);p[i]=anthroPrior[i]+b;priorGross[i]=anthroPrior[i]+Math.abs(b);}return p;}
+
+const DEFAULT_SENSORS=[[8,7],[9,8],[7,8],[10,6],[6,6],[11,8],[8,9],[12,9],[5,7],[9,10],[13,6],[4,5],[7,3],[11,3]];
+let sensors=DEFAULT_SENSORS.map(([x,y])=>({x:x+.5,y:y+.5}));
+
+/* =================== weather, footprints, observations =================== */
+const HOURS=[12,13,14,15];
+const K=0.55; // footprint scaling (ppm per t CO2 km-2 h-1, before wind and mixing)
+let seed=11;
+let met=[];     // per hour {day,hour,dir,u,zi,bg}
+function makeWeather(days){
+  const r=mulberry32(seed*7919), g=gaussFn(r);
+  met=[];
+  for(let d=0;d<days;d++){
+    const dDir=225+g()*55, dU=clamp(5+g()*1.8,2,10), dZ=clamp(1150+g()*250,600,1800), dBg=419+g()*1.2;
+    for(const h of HOURS){
+      met.push({day:d+1,hour:h,dir:(dDir+g()*10+360)%360,u:clamp(dU+g()*0.6,1.8,11),zi:clamp(dZ+(h-12)*60+g()*60,550,1900),bg:dBg+g()*0.4});
+    }
+  }
+}
+function footprintRow(s,m){
+  const row=new Float64Array(N);
+  const rad=m.dir*Math.PI/180, ux=Math.sin(rad), uy=Math.cos(rad); // unit vector pointing upwind
+  const scale=K*(5/m.u)*(1100/m.zi);
+  for(let i=0;i<N;i++){
+    const cx=(i%NX)+.5, cy=Math.floor(i/NX)+.5;
+    const dx=cx-s.x, dy=cy-s.y;
+    const along=dx*ux+dy*uy, cross=Math.abs(dx*uy-dy*ux);
+    if(along<-0.6)continue;
+    const a=Math.max(along,0.3), sig=0.35+0.22*a;
+    const v=scale*Math.exp(-cross*cross/(2*sig*sig))/(sig*Math.sqrt(2*Math.PI))*Math.exp(-a/12)/(1+0.15*a);
+    if(v>1e-5)row[i]=v;
+  }
+  return row;
+}
+let H=[], obsMeta=[];  // rows
+let y=null, yEnh=null, bgEst=null;
+function buildObs(){
+  H=[];obsMeta=[];
+  met.forEach((m,t)=>sensors.forEach((s,si)=>{H.push(footprintRow(s,m));obsMeta.push({t,si});}));
+  regenNoise();
+}
+let truth=null, prior=null;
+function regenNoise(){
+  const r=mulberry32(seed*104729+sensors.length), g=gaussFn(r);
+  const M=H.length; y=new Float64Array(M); yEnh=new Float64Array(M); bgEst=new Float64Array(M);
+  const e=state.err;
+  const bgOff=met.map(()=>g()*1.0);   // error in our background estimate, shared by all sensors that hour
+  for(let k=0;k<M;k++){
+    const {t}=obsMeta[k]; let s=0; const h=H[k];
+    for(let i=0;i<N;i++) if(h[i]) s+=h[i]*truth[i];
+    y[k]=met[t].bg+s+g()*Math.sqrt(Math.max(e*e-1,0.05));
+    bgEst[k]=met[t].bg+bgOff[t];
+    yEnh[k]=y[k]-bgEst[k];
+  }
+}
+
+/* =================== Bayesian inversion =================== */
+function chol(A,n){ // in-place lower Cholesky, returns L (Float64Array n*n)
+  const L=new Float64Array(n*n);
+  for(let j=0;j<n;j++){
+    let s=A[j*n+j];
+    for(let k=0;k<j;k++)s-=L[j*n+k]*L[j*n+k];
+    if(s<=0)s=1e-12;
+    const d=Math.sqrt(s); L[j*n+j]=d;
+    for(let i=j+1;i<n;i++){let t=A[i*n+j];for(let k=0;k<j;k++)t-=L[i*n+k]*L[j*n+k];L[i*n+j]=t/d;}
+  }
+  return L;
+}
+function cholInv(A,n){
+  const L=chol(A,n), Inv=new Float64Array(n*n), col=new Float64Array(n);
+  for(let c=0;c<n;c++){
+    col.fill(0); col[c]=1;
+    for(let i=0;i<n;i++){let s=col[i];for(let k=0;k<i;k++)s-=L[i*n+k]*col[k];col[i]=s/L[i*n+i];}
+    for(let i=n-1;i>=0;i--){let s=col[i];for(let k=i+1;k<n;k++)s-=L[k*n+i]*col[k];col[i]=s/L[i*n+i];}
+    for(let i=0;i<n;i++)Inv[i*n+c]=col[i];
+  }
+  return Inv;
+}
+const CORR_LEN=2.0;
+let post=null, postSd=null, priorSd=null, totals=null, fit=null;
+function invert(){
+  const n=N, p=state.pu/100;
+  priorSd=new Float64Array(n);
+  for(let i=0;i<n;i++)priorSd[i]=Math.max(p*priorGross[i],p*0.4);
+  const B=new Float64Array(n*n);
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const d=Math.hypot((i%NX)-(j%NX),Math.floor(i/NX)-Math.floor(j/NX));
+    B[i*n+j]=priorSd[i]*priorSd[j]*Math.exp(-d/CORR_LEN);
+  }
+  for(let i=0;i<n;i++)B[i*n+i]*=1.0001;
+  const Binv=cholInv(B,n);
+  const rVar=state.err*state.err; // includes background error
+  const Mx=Binv.slice(), rhs=new Float64Array(n);
+  for(let k=0;k<H.length;k++){
+    const h=H[k], nz=[];
+    for(let i=0;i<n;i++)if(h[i])nz.push(i);
+    let hx=0;for(const i of nz)hx+=h[i]*prior[i];
+    const res=(yEnh[k]-hx)/rVar;
+    for(const i of nz){rhs[i]+=h[i]*res;const hi=h[i]/rVar;for(const j of nz)Mx[i*n+j]+=hi*h[j];}
+  }
+  const A=cholInv(Mx,n);
+  post=new Float64Array(n); postSd=new Float64Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let j=0;j<n;j++)s+=A[i*n+j]*rhs[j];post[i]=prior[i]+s;postSd[i]=Math.sqrt(Math.max(A[i*n+i],0));}
+  let sB=0,sA=0;for(let i=0;i<n*n;i++){sB+=B[i];sA+=A[i];}
+  const sum=a=>a.reduce((s,v)=>s+v,0);
+  totals={prior:sum(prior),priorSd:Math.sqrt(sB),post:sum(post),postSd:Math.sqrt(Math.max(sA,0)),truth:sum(truth)};
+  // fit statistics
+  let r0=0,r1=0;
+  for(let k=0;k<H.length;k++){const h=H[k];let a=0,b=0;for(let i=0;i<n;i++)if(h[i]){a+=h[i]*prior[i];b+=h[i]*post[i];}r0+=(yEnh[k]-a)**2;r1+=(yEnh[k]-b)**2;}
+  fit={prior:Math.sqrt(r0/H.length),post:Math.sqrt(r1/H.length)};
+}
+function modelled(k,x){const h=H[k];let s=0;for(let i=0;i<N;i++)if(h[i])s+=h[i]*x[i];return s;}
+
+/* =================== state =================== */
+const state={step:0,hour:0,sel:0,season:'winter',days:7,pu:50,err:3,view:'post',edit:false,playing:false};
+
+/* =================== colour scales =================== */
+function lerpC(a,b,t){return a.map((v,i)=>Math.round(v+(b[i]-v)*t));}
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function rampColor(stops,t){t=clamp(t,0,1);const n=stops.length-1,k=Math.min(Math.floor(t*n),n-1);return lerpC(hex(stops[k]),hex(stops[k+1]),t*n-k);}
+const DIV=['#2166ac','#67a9cf','#d1e5f0','#f7f7f7','#fddbc7','#ef8a62','#b2182b'];
+const SEQ=['#0d0887','#5b02a3','#9a179b','#cb4678','#eb7852','#fbb32f','#f0f921'];
+const SEQ2=['#f7fbff','#c6dbef','#6baed6','#2171b5','#08306b'];
+const divColor=(v,vmax)=>rampColor(DIV,0.5+0.5*clamp(v/vmax,-1,1));
+const rgb=c=>`rgb(${c[0]},${c[1]},${c[2]})`;
+
+/* =================== map drawing =================== */
+const cv=$('map'), ctx=cv.getContext('2d');
+let cs=60;
+function cellXY(i){return [(i%NX)*cs,(NY-1-Math.floor(i/NX))*cs];}
+function toPx(x,yy){return [x*cs,(NY-yy)*cs];}
+function drawBase(alpha){
+  for(let i=0;i<N;i++){
+    const [px,py]=cellXY(i);
+    let c;
+    if(land[i]==='water')c=[92,150,196];
+    else if(land[i]==='park')c=state.season==='summer'?[118,170,108]:[150,172,128];
+    else {const g=clamp(anthro[i]/10,0,1);c=lerpC([226,226,220],[128,128,132],g);if(land[i]==='road')c=lerpC(c,[95,95,100],.45);}
+    ctx.globalAlpha=alpha;ctx.fillStyle=rgb(c);ctx.fillRect(px,py,cs+.5,cs+.5);
+  }
+  ctx.globalAlpha=1;
+}
+function drawField(vals,colorFn){for(let i=0;i<N;i++){const [px,py]=cellXY(i);ctx.fillStyle=rgb(colorFn(vals[i],i));ctx.fillRect(px,py,cs+.5,cs+.5);}}
+function drawOutlines(){
+  // road
+  ctx.strokeStyle='rgba(60,60,60,.55)';ctx.lineWidth=cs*0.07;ctx.setLineDash([cs*.18,cs*.12]);ctx.beginPath();
+  ROAD.forEach((p,k)=>{const [px,py]=toPx(p[0],p[1]);k?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();ctx.setLineDash([]);
+  // grid
+  ctx.strokeStyle='rgba(0,0,0,.06)';ctx.lineWidth=1;
+  for(let x=1;x<NX;x++){ctx.beginPath();ctx.moveTo(x*cs,0);ctx.lineTo(x*cs,NY*cs);ctx.stroke();}
+  for(let yy=1;yy<NY;yy++){ctx.beginPath();ctx.moveTo(0,yy*cs);ctx.lineTo(NX*cs,yy*cs);ctx.stroke();}
+}
+function drawSensors(colorFn){
+  sensors.forEach((s,si)=>{
+    const [px,py]=toPx(s.x,s.y), sel=si===state.sel, r=cs*(sel?0.27:0.2);
+    ctx.beginPath();ctx.arc(px,py,r+3,0,7);ctx.fillStyle='#fff';ctx.fill();
+    ctx.beginPath();ctx.arc(px,py,r,0,7);ctx.fillStyle=colorFn?colorFn(si):'#15212b';ctx.fill();
+    if(sel){ctx.beginPath();ctx.arc(px,py,r+7,0,7);ctx.strokeStyle='#15212b';ctx.lineWidth=2.5;ctx.stroke();}
+  });
+}
+function drawWind(m){
+  const x0=NX*cs-cs*1.3, y0=cs*1.3, L=cs*0.85;
+  const rad=m.dir*Math.PI/180; // wind blows towards dir+180
+  const tx=-Math.sin(rad), ty=Math.cos(rad); // canvas: y down, so north=-y; flow towards dir+180 => (−sin, −cos) in (E,N) => canvas (−sin, +cos)
+  ctx.beginPath();ctx.arc(x0,y0,cs*1.05,0,7);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fill();ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=1;ctx.stroke();
+  ctx.strokeStyle='#15212b';ctx.fillStyle='#15212b';ctx.lineWidth=cs*0.08;
+  const ax=x0-tx*L*.6, ay=y0-ty*L*.6, bx=x0+tx*L*.6, by=y0+ty*L*.6;
+  ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+  const ang=Math.atan2(ty,tx);ctx.beginPath();ctx.moveTo(bx+Math.cos(ang)*cs*.18,by+Math.sin(ang)*cs*.18);
+  ctx.lineTo(bx+Math.cos(ang+2.5)*cs*.3,by+Math.sin(ang+2.5)*cs*.3);ctx.lineTo(bx+Math.cos(ang-2.5)*cs*.3,by+Math.sin(ang-2.5)*cs*.3);ctx.fill();
+  ctx.font=`600 ${Math.round(cs*.22)}px IBM Plex Sans, sans-serif`;ctx.textAlign='center';ctx.fillText(`${m.u.toFixed(1)} m/s`,x0,y0+cs*.95);
+  ctx.fillText('N ↑',x0,y0-cs*.72);
+}
+function drawScaleBar(){
+  const x0=cs*.4,y0=NY*cs-cs*.45;ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(x0-6,y0-cs*.42,cs*2+40,cs*.62);
+  ctx.strokeStyle='#15212b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+2*cs,y0);ctx.moveTo(x0,y0-5);ctx.lineTo(x0,y0+5);ctx.moveTo(x0+2*cs,y0-5);ctx.lineTo(x0+2*cs,y0+5);ctx.stroke();
+  ctx.fillStyle='#15212b';ctx.font=`${Math.round(cs*.2)}px IBM Plex Sans, sans-serif`;ctx.textAlign='left';ctx.fillText('2 km',x0+2*cs+6,y0+4);
+}
+function setLegend(stops,lo,hi,title){
+  const lc=$('legBar').getContext('2d');for(let x=0;x<200;x++){lc.fillStyle=rgb(rampColor(stops,x/199));lc.fillRect(x,0,1,12);}
+  $('legLo').textContent=lo;$('legHi').textContent=hi;$('legTitle').textContent=title;$('legend').classList.remove('hidden');
+}
+const FLUXMAX=10, UNIT='t CO₂ per km² per hour';
+function drawMap(){
+  cs=cv.width/NX;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const m=met[state.hour], k0=state.hour*sensors.length;
+  const st=state.step;
+  if(st===0||st===1){
+    drawBase(1);drawOutlines();
+    const lo=st===0?418:0, hi=st===0?445:22;
+    drawSensors(si=>{const k=k0+si;const v=st===0?y[k]:yEnh[k];return rgb(rampColor(SEQ,(v-lo)/(hi-lo)));});
+    drawWind(m);drawScaleBar();
+    setLegend(SEQ,st===0?'418':'0',st===0?'445 ppm':'22 ppm',st===0?'CO₂ measured this hour':'CO₂ added by the city (above background)');
+    $('maptag').textContent=st===0?'What each sensor reads':'Reading minus clean upwind air';
+  } else if(st===2){
+    drawBase(1);
+    const f=H[k0+state.sel]; let mx=0;for(let i=0;i<N;i++)mx=Math.max(mx,f[i]);
+    for(let i=0;i<N;i++){if(!f[i])continue;const t=Math.log10(f[i]/mx)/2.5+1;if(t<=0)continue;const [px,py]=cellXY(i);ctx.globalAlpha=.25+.7*t;ctx.fillStyle=rgb(rampColor(SEQ,t));ctx.fillRect(px,py,cs+.5,cs+.5);}
+    ctx.globalAlpha=1;drawOutlines();drawSensors();drawWind(m);drawScaleBar();
+    setLegend(SEQ,'weak','strong','influence on the selected sensor (log scale)');
+    $('maptag').textContent='Footprint of the selected sensor';
+  } else {
+    const v=st===3?'prior':state.view;
+    if(v==='unc'){
+      drawField(postSd,(s,i)=>rampColor(SEQ2,1-s/priorSd[i]));drawOutlines();drawSensors();drawScaleBar();
+      setLegend(SEQ2,'0%','100%','reduction in uncertainty');
+      $('maptag').textContent='How much the sensors taught us';
+    } else if(v==='diff'){
+      const d=post.map((p,i)=>p-prior[i]);drawField(d,a=>divColor(a,4));drawOutlines();drawSensors();drawScaleBar();
+      setLegend(DIV,'−4','+4',`change from prior, ${UNIT}`);
+      $('maptag').textContent='Posterior minus prior';
+    } else {
+      const f=v==='prior'?prior:v==='truth'?truth:post;
+      drawField(f,a=>divColor(a,FLUXMAX));drawOutlines();drawSensors();drawScaleBar();
+      setLegend(DIV,`−${FLUXMAX}`,`+${FLUXMAX}`,`net flux, ${UNIT} (blue = uptake by plants)`);
+      $('maptag').textContent=v==='prior'?'Prior map (inventory)':v==='truth'?'True emissions (only known because the city is made up)':'Posterior map (after the inversion)';
+    }
+    if(st===4&&HOTSPOT>=0&&(state.view==='truth'||state.view==='post'||state.view==='diff')){
+      const [px,py]=cellXY(HOTSPOT);ctx.strokeStyle='#15212b';ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.strokeRect(px+2,py+2,cs-4,cs-4);ctx.setLineDash([]);
+    }
+  }
+}
+
+/* =================== charts =================== */
+function svgEl(tag,attrs,parent){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function drawTS(){
+  const svg=$('ts');svg.innerHTML='';
+  const W=360,Hh=170,L=36,R=8,T=18,B=24;
+  const st=state.step, ks=met.map((_,t)=>t*sensors.length+state.sel);
+  const series=[];
+  if(st===0){series.push({v:ks.map(k=>y[k]),c:css('--obs'),dot:true,name:'measured'});series.push({v:ks.map(k=>bgEst[k]),c:css('--muted'),name:'clean upwind air (background)'});}
+  else{
+    series.push({v:ks.map(k=>yEnh[k]),c:css('--obs'),dot:true,name:'measured above background'});
+    if(st>=3)series.push({v:ks.map(k=>modelled(k,prior)),c:css('--prior'),name:'predicted from the prior map'});
+    if(st===4)series.push({v:ks.map(k=>modelled(k,post)),c:css('--post'),name:'predicted from the posterior map'});
+  }
+  let lo=Infinity,hi=-Infinity;series.forEach(s=>s.v.forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v);}));
+  if(st>0)lo=Math.min(lo,0);
+  const pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
+  const n=ks.length, X=i=>L+(n<=1?0.5:i/(n-1))*(W-L-R), Y=v=>T+(1-(v-lo)/(hi-lo))*(Hh-T-B);
+  svgEl('line',{x1:L,x2:W-R,y1:Hh-B,y2:Hh-B,class:'axis'},svg);svgEl('line',{x1:L,x2:L,y1:T,y2:Hh-B,class:'axis'},svg);
+  const raw=(hi-lo)/4,mag=Math.pow(10,Math.floor(Math.log10(raw))),stp=[1,2,5,10].map(m=>m*mag).find(v=>v>=raw);for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp){const t=svgEl('text',{x:L-5,y:Y(v)+3,'text-anchor':'end'},svg);t.textContent=+v.toFixed(1);svgEl('line',{x1:L,x2:W-R,y1:Y(v),y2:Y(v),class:'axis',opacity:.5},svg);}
+  const lab=svgEl('text',{x:L,y:Hh-6},svg);lab.textContent=`${n} afternoon hours over ${state.days} day${state.days>1?'s':''} →`;
+  const yl=svgEl('text',{x:L,y:10},svg);yl.textContent='ppm';
+  // current hour marker
+  svgEl('line',{x1:X(state.hour),x2:X(state.hour),y1:T,y2:Hh-B,stroke:css('--accent'),'stroke-width':1,'stroke-dasharray':'3 3',opacity:.7},svg);
+  series.forEach(s=>{
+    if(s.dot){s.v.forEach((v,i)=>svgEl('circle',{cx:X(i),cy:Y(v),r:n>60?1.6:2.4,fill:s.c,opacity:.85},svg));}
+    else svgEl('polyline',{points:s.v.map((v,i)=>`${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' '),fill:'none',stroke:s.c,'stroke-width':1.8},svg);
+  });
+  $('tsLegend').innerHTML=series.map(s=>`<span style="white-space:nowrap;margin-right:12px"><span class="sw" style="background:${s.c}"></span>${s.name}</span>`).join('')+(st>=3?`<br>Average mismatch: <b>${fit.prior.toFixed(1)} ppm</b> with the prior`+(st===4?`, <b>${fit.post.toFixed(1)} ppm</b> after the inversion`:''):'');
+  $('tsTitle').textContent=`Sensor ${state.sel+1}: ${st===0?'readings':'CO₂ added by the city'}`;
+}
+function fmt(v){return Math.round(v).toLocaleString('en-GB');}
+function drawTot(){
+  const svg=$('tot');svg.innerHTML='';
+  const W=360,Hh=112,L=10,R=10,T=14,B=22;
+  const items=[{n:'Prior',v:totals.prior,s:totals.priorSd,c:css('--prior')}];
+  if(state.step===4)items.push({n:'Posterior',v:totals.post,s:totals.postSd,c:css('--post')});
+  const showTruth=state.step===4;
+  let hi=0;items.forEach(it=>hi=Math.max(hi,it.v+2*it.s));if(showTruth)hi=Math.max(hi,totals.truth);hi*=1.08;
+  const X=v=>L+v/hi*(W-L-R);
+  const bh=26, gap=16;
+  items.forEach((it,j)=>{
+    const yy=T+j*(bh+gap);
+    svgEl('rect',{x:L,y:yy,width:Math.max(X(it.v)-L,1),height:bh,rx:4,fill:it.c,opacity:.85},svg);
+    const a=X(Math.max(it.v-it.s,0)),b=X(it.v+it.s),cy=yy+bh/2;
+    svgEl('line',{x1:a,x2:b,y1:cy,y2:cy,stroke:css('--ink'),'stroke-width':2},svg);
+    svgEl('line',{x1:a,x2:a,y1:cy-6,y2:cy+6,stroke:css('--ink'),'stroke-width':2},svg);
+    svgEl('line',{x1:b,x2:b,y1:cy-6,y2:cy+6,stroke:css('--ink'),'stroke-width':2},svg);
+    const t=svgEl('text',{x:L+6,y:yy+bh/2+4,fill:'#fff','font-weight':600},svg);t.textContent=it.n;t.style.fill='#fff';
+  });
+  if(showTruth){
+    const tx=X(totals.truth);
+    svgEl('line',{x1:tx,x2:tx,y1:T-6,y2:T+items.length*(bh+gap)-gap+6,stroke:css('--truth'),'stroke-width':3},svg);
+    const t=svgEl('text',{x:Math.min(tx,W-30),y:Hh-4,'text-anchor':'middle'},svg);t.textContent='true total';t.style.fill=css('--truth');t.style.fontWeight=600;
+  }
+  const pct=(s,v)=>Math.round(100*s/Math.abs(v));
+  let html=`<dt><span class="sw" style="background:${css('--prior')}"></span>Prior</dt><dd>${fmt(totals.prior)} ± ${fmt(totals.priorSd)} t/h (±${pct(totals.priorSd,totals.prior)}%)</dd>`;
+  if(state.step===4){
+    html+=`<dt><span class="sw" style="background:${css('--post')}"></span>Posterior</dt><dd>${fmt(totals.post)} ± ${fmt(totals.postSd)} t/h (±${pct(totals.postSd,totals.post)}%)</dd>`;
+    html+=`<dt><span class="sw" style="background:${css('--truth')}"></span>True</dt><dd>${fmt(totals.truth)} t/h</dd>`;
+    const e0=Math.abs(totals.prior-totals.truth)/totals.truth*100,e1=Math.abs(totals.post-totals.truth)/totals.truth*100;
+    html+=`<dt>Error</dt><dd>${e0.toFixed(0)}% → ${e1.toFixed(0)}%</dd>`;
+  }
+  html+=`<dt>Per year</dt><dd>${(totals[state.step===4?'post':'prior']*24*365/1e6).toFixed(2)} Mt CO₂ if every hour were like these afternoons</dd>`;
+  $('totStats').innerHTML=html;
+}
+
+/* =================== steps =================== */
+const STEPS=[
+  {tab:'Measure',title:'Sensors sample the air',
+   body:()=>`<p>Each dot is a BEACO₂N-style sensor on a rooftop, measuring CO₂ every few seconds. Colours show the reading in the hour selected below the map.</p><p>Readings change with the wind: a sensor downwind of the city centre or the motorway reads higher. Press <b>Play</b> to watch.</p><p class="note">Click a sensor to select it. Turn on <b>Edit network</b> to add sensors (click an empty spot) or remove them, and see how the result in step 5 changes.</p>`,
+   ctl:()=>`<div class="row"><button class="btn" id="editBtn" aria-pressed="${state.edit}">${state.edit?'✓ Editing network':'Edit network'}</button><button class="btn" id="resetNet">Reset to 14 sensors</button><span class="small muted">${sensors.length} sensors</span></div>`,
+   real:`<b>In Glasgow:</b> 14 BEACO₂N nodes, cross-checked against a high-precision reference instrument and averaged to hourly values.`},
+  {tab:'Background',title:'Remove the air that arrived already polluted',
+   body:()=>`<p>Air reaching the city already holds about 420 ppm of CO₂ from the rest of the planet. Only the extra on top, the <b>enhancement</b>, comes from the city.</p><p>We estimate this background from clean air on the upwind side and subtract it. A typical city adds only a few to about 20 ppm, so getting the background right matters.</p>`,
+   ctl:()=>'',
+   real:`<b>In Glasgow:</b> background comes from upwind observations, and its uncertainty is carried into the error budget.`},
+  {tab:'Footprints',title:'Work out where each reading came from',
+   body:()=>`<p>A weather model (WRF) simulates the winds. Then STILT releases thousands of imaginary particles at each sensor and runs the winds <b>backwards</b> in time to see where the air came from.</p><p>The result is a <b>footprint</b>: how strongly each square kilometre of the city affects that sensor in that hour. It stretches upwind and is strongest close to the sensor.</p><p class="note">Change the hour or pick another sensor to see the footprint swing with the wind. Light, low-mixing winds make footprints stronger.</p>`,
+   ctl:()=>'',
+   real:`<b>In Glasgow:</b> WRF at 300 m to 3 km resolution; STILT footprints for every sensor and every hour.`},
+  {tab:'Prior map',title:'Start from a best guess',
+   body:()=>`<p>Before using the sensors, we need a first guess of where emissions are: the <b>prior</b>. It comes from an emissions inventory built from traffic counts, energy use and land use, plus an estimate of what plants absorb.</p><p>Multiply the prior by the footprints and we can predict what each sensor should read. The chart shows that prediction against what was actually measured. The gap is the information the sensors add.</p>`,
+   ctl:()=>'',
+   real:`<b>In Glasgow:</b> a gridded UK emissions inventory, given 50% uncertainty in each cell.`},
+  {tab:'Inversion',title:'Let the sensors correct the map',
+   body:()=>`<p>The <b>Bayesian inversion</b> adjusts the prior map until its predictions match the sensors, but only as far as the evidence allows. Where sensors see a lot, the map moves. Where they see little, it stays near the prior.</p><p>It also gives an <b>uncertainty</b>, so we can say how sure we are about the city's total.</p><p class="note">Try it: switch the map between <b>Prior</b>, <b>Posterior</b> and <b>True</b>. The dashed square is an industrial site missing from the inventory. The sensors only partly recover it, because the prior says almost nothing is there. Set 30 days and 150% prior uncertainty to see it grow. Then try fewer sensors, one day of data, or a very small prior uncertainty.</p>`,
+   ctl:()=>'',
+   real:`<b>In Glasgow:</b> the same equation, solved hour by hour for each month, giving maps like the 2022 flux animation on my <a href="./#modelling">main page</a>.`}
+];
+const VIEWS=[['prior','Prior'],['post','Posterior'],['truth','True'],['diff','Change'],['unc','Uncertainty']];
+
+function renderStep(){
+  const S=STEPS[state.step];
+  [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-selected',i===state.step));
+  $('stepNo').textContent=`Step ${state.step+1} of 5`;
+  $('stepTitle').textContent=S.title;
+  $('stepBody').innerHTML=S.body();
+  $('stepCtl').innerHTML=S.ctl();
+  $('stepReal').innerHTML=S.real;
+  $('viewbar').classList.toggle('hidden',state.step!==4);
+  $('timebar').classList.toggle('hidden',state.step>2);
+  $('totCard').classList.toggle('hidden',state.step<3);
+  if(state.step>2&&state.playing)togglePlay(false);
+  const eb=$('editBtn');if(eb)eb.onclick=()=>{state.edit=!state.edit;renderStep();};
+  const rn=$('resetNet');if(rn)rn.onclick=()=>{sensors=DEFAULT_SENSORS.map(([x,yy])=>({x:x+.5,y:yy+.5}));state.sel=0;rebuild();};
+  [...$('viewSeg').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===state.view));
+  drawAll();
+}
+function whenText(){const m=met[state.hour];const dirs=['N','NE','E','SE','S','SW','W','NW'];return `Day ${m.day}, ${m.hour}:00 · wind from ${dirs[Math.round(m.dir/45)%8]} at ${m.u.toFixed(1)} m/s · mixing ${Math.round(m.zi)} m`;}
+function drawAll(){
+  drawMap();drawTS();if(state.step>=3)drawTot();
+  $('when').textContent=whenText();
+}
+
+/* =================== rebuild pipeline =================== */
+function rebuild(opts={}){
+  truth=truthMap(state.season);prior=priorMap(state.season);
+  if(!opts.keepWeather)makeWeather(state.days);
+  buildObs();
+  invert();
+  $('hour').max=met.length-1;state.hour=Math.min(state.hour,met.length-1);$('hour').value=state.hour;
+  state.sel=Math.min(state.sel,sensors.length-1);
+  renderStep();
+}
+let pending=null;
+function schedule(fn){clearTimeout(pending);pending=setTimeout(fn,60);}
+
+/* =================== events =================== */
+STEPS.forEach((S,i)=>{const b=document.createElement('button');b.setAttribute('role','tab');b.innerHTML=`<span class="k">${i+1}</span>${S.tab}`;b.onclick=()=>{state.step=i;renderStep();};$('tabs').appendChild(b);});
+VIEWS.forEach(([v,l])=>{const b=document.createElement('button');b.dataset.v=v;b.textContent=l;b.onclick=()=>{state.view=v;renderStep();};$('viewSeg').appendChild(b);});
+$('hour').oninput=e=>{state.hour=+e.target.value;drawAll();};
+let timer=null;
+function togglePlay(on){state.playing=on;$('playBtn').textContent=on?'❚❚ Pause':'▶ Play';clearInterval(timer);if(on)timer=setInterval(()=>{state.hour=(state.hour+1)%met.length;$('hour').value=state.hour;drawAll();},650);}
+$('playBtn').onclick=()=>togglePlay(!state.playing);
+[...$('seasonSeg').children].forEach(b=>b.onclick=()=>{state.season=b.dataset.v;[...$('seasonSeg').children].forEach(x=>x.setAttribute('aria-pressed',x===b));rebuild({keepWeather:true});});
+$('reseed').onclick=()=>{seed++;rebuild();};
+const bindRange=(id,key,fmtFn,fn)=>{const el=$(id),out=$(id+'Out');const upd=()=>{state[key]=+el.value;out.textContent=fmtFn(state[key]);};upd();el.oninput=()=>{upd();schedule(fn);};};
+bindRange('days','days',v=>`${v} day${v>1?'s':''}`,()=>rebuild());
+bindRange('pu','pu',v=>`±${v}%`,()=>{invert();drawAll();});
+bindRange('err','err',v=>`${v} ppm`,()=>{regenNoise();invert();drawAll();});
+
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*NX, yy=NY-(e.clientY-r.top)/r.height*NY;
+  let best=-1,bd=1e9;sensors.forEach((s,i)=>{const d=Math.hypot(s.x-x,s.y-yy);if(d<bd){bd=d;best=i;}});
+  if(state.edit&&state.step===0){
+    if(bd<0.6&&sensors.length>1){sensors.splice(best,1);state.sel=0;}
+    else if(bd>=0.6&&sensors.length<30){sensors.push({x:Math.floor(x)+.5,y:Math.floor(yy)+.5});state.sel=sensors.length-1;}
+    rebuild({keepWeather:true});return;
+  }
+  if(bd<1.0){state.sel=best;drawAll();}
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input'))return;
+  if(state.step>2)return;
+  if(e.key==='ArrowRight'){state.hour=Math.min(met.length-1,state.hour+1);$('hour').value=state.hour;drawAll();}
+  if(e.key==='ArrowLeft'){state.hour=Math.max(0,state.hour-1);$('hour').value=state.hour;drawAll();}
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',drawAll);
+
+rebuild();
+// (test hook removed)
+})();
+</script>
+</body>
+</html>
