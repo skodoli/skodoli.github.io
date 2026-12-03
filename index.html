@@ -59,7 +59,7 @@
         {"@type": "CollegeOrUniversity", "name": "National Institute of Technology Calicut"}
       ],
       "hasCredential": {"@type": "EducationalOccupationalCredential", "credentialCategory": "degree", "name": "PhD in Atmospheric Sciences"},
-      "knowsAbout": ["Atmospheric science", "Urban CO₂ emissions", "Greenhouse gas inverse modelling", "WRF–STILT", "FLEXPART", "Bayesian inversion", "BEACO₂N sensor network", "Low-cost sensors", "Black carbon", "Aerosol radiative forcing", "Himalayan glaciers", "Air quality", "MRV"],
+      "knowsAbout": ["Atmospheric science", "Urban CO₂ emissions", "Greenhouse gas inverse modelling", "WRF–STILT", "FLEXPART", "Bayesian inversion", "BEACO₂N sensor network", "Low-cost sensors", "Black carbon", "Aerosol radiative forcing", "Aerosol–cloud interactions", "Snow albedo feedback", "Himalayan glaciers", "Air quality", "MRV"],
       "sameAs": [
         "https://github.com/skodoli",
         "https://www.linkedin.com/in/sandeep-kodoli-22863240/",
@@ -172,6 +172,45 @@ section h2{font-size:28px;margin-bottom:22px}
 .gallery .ph{aspect-ratio:4/3}
 .gallery figure:first-child .ph{aspect-ratio:auto;height:calc(100% - 34px)}
 .field-note{max-width:65ch;margin:0 0 22px}
+/* black carbon feedback block */
+:root{--s-fresh:#257de0;--s-aged:#f47230}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s-fresh:#338ced;--s-aged:#e76624}}
+:root[data-theme="dark"]{--s-fresh:#338ced;--s-aged:#e76624}
+.bc{margin-top:36px;border-top:1px solid var(--line);padding-top:28px}
+.bc h3{font-size:22px;margin:0 0 10px}
+.bc .lead{max-width:70ch;margin:0 0 18px}
+.bc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 22px;padding:0;list-style:none}
+.bc-stats li{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.bc-stats b{display:block;font-family:var(--display);font-size:26px;font-weight:600;line-height:1.15;font-variant-numeric:tabular-nums}
+.bc-stats span{font-size:13.5px;color:var(--muted)}
+.bc-figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.bc-fig{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px 16px 12px;margin:0;min-width:0;position:relative}
+.bc-fig h4{font-family:var(--display);font-size:17px;font-weight:600;margin:0 0 4px}
+.bc-fig .sub{font-size:13.5px;color:var(--muted);margin:0 0 8px}
+.bc-fig svg{width:100%;height:auto;display:block}
+.bc-fig figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.loop .node{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.loop .node.in{fill:var(--surface);stroke:var(--line);stroke-dasharray:4 3}
+.loop .nt{font-family:var(--body);font-size:14px;font-weight:600;fill:var(--ink)}
+.loop .ns{font-family:var(--mono);font-size:11.5px;fill:var(--muted)}
+.loop .arc{fill:none;stroke:var(--s-aged);stroke-width:2.5}
+.loop .feed{fill:none;stroke:var(--muted);stroke-width:1.6;stroke-dasharray:5 4}
+.loop .ctr{font-family:var(--display);font-size:19px;font-weight:600;fill:var(--s-aged)}
+.loop .ctr2{font-family:var(--body);font-size:12.5px;fill:var(--muted)}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .ax{font-family:var(--body);font-size:12px;fill:var(--muted)}
+.chart .lab{font-family:var(--body);font-size:12px;font-weight:600;fill:var(--ink)}
+.chart .hit{fill:transparent;cursor:default}
+.legend-row{display:flex;gap:16px;font-size:13px;color:var(--ink);margin:0 0 4px}
+.legend-row i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bc-tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12.5px;padding:6px 9px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .1s;z-index:2}
+.bc-fig details{margin-top:6px;font-size:13px}
+.bc-fig summary{cursor:pointer;color:var(--accent)}
+.bc-fig table{border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+.bc-fig th,.bc-fig td{padding:3px 12px 3px 0;text-align:left;border-bottom:1px solid var(--line)}
+.bc .note{font-size:14px;color:var(--muted);max-width:75ch;margin:18px 0 0}
+@media (max-width:860px){.bc-figs{grid-template-columns:1fr}.bc-stats{grid-template-columns:1fr 1fr}}
+
 @media (max-width:700px){.gallery{grid-template-columns:1fr}.gallery figure:first-child{grid-row:auto}.gallery figure:first-child .ph{aspect-ratio:4/3;height:auto}}
 
 .pubs{list-style:none;margin:0;padding:0;counter-reset:p}
@@ -265,7 +304,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
     <div>
       <p class="eyebrow">Atmospheric Scientist · University of Strathclyde, Glasgow</p>
       <h1>Sandeep Kodoli, PhD</h1>
-      <p class="lede">I am Sandeep Kodoli, a postdoctoral research associate in atmospheric science. I estimate where a city's CO₂ comes from by combining low-cost sensor measurements with atmospheric transport models. At Strathclyde I lead the urban emissions work in the GEMINOA project, using the BEACO₂N sensor network, WRF–STILT footprints and Bayesian inversion to map Glasgow's emissions at city and neighbourhood scale. Before this, I spent several years measuring black carbon on a Himalayan glacier.</p>
+      <p class="lede">I am Sandeep Kodoli, a postdoctoral research associate in atmospheric science. I estimate where a city's CO₂ comes from by combining low-cost sensor measurements with atmospheric transport models. At Strathclyde I lead the urban emissions work in the GEMINOA project, using the BEACO₂N sensor network, WRF–STILT footprints and Bayesian inversion to map Glasgow's emissions at city and neighbourhood scale. Before this, I spent several years measuring black carbon on a Himalayan glacier and studying how aerosols affect climate, both directly, by warming the air and darkening snow, and indirectly, by changing clouds.</p>
       <div class="links">
         <a class="btn primary" href="mailto:sandeep.kodoli@strath.ac.uk">Email (work)</a>
         <a class="btn" href="mailto:sandeepkapsara@gmail.com">Email (personal)</a>
@@ -315,15 +354,15 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
         <div class="tags"><span class="tag">WRF–STILT</span><span class="tag">Bayesian inversion</span><span class="tag">BEACO₂N</span><span class="tag">MRV</span></div>
       </article>
       <article class="theme">
-        <span class="meta">2015 – 2023 · Central Himalaya</span>
-        <h3>Black carbon and aerosols over Himalayan glaciers</h3>
-        <p>For my PhD at IITM Pune I set up and ran a high-altitude station on Satopanth Glacier to measure black carbon and other aerosol properties.</p>
+        <span class="meta">2015 – 2023 · Himalaya and India</span>
+        <h3>Black carbon and aerosols: direct and indirect effects</h3>
+        <p>For my PhD at IITM Pune I set up and ran a high-altitude station on Satopanth Glacier to measure black carbon and other aerosol properties, and studied both ways aerosols change the climate.</p>
         <ul>
-          <li>Separated local biomass burning from long-range transport from the Indo-Gangetic Plain</li>
-          <li>Estimated aerosol direct radiative forcing and atmospheric heating rates</li>
-          <li>Combined ground observations with satellite and reanalysis data</li>
+          <li><b>Direct effect:</b> heating of the air by black carbon and darkening of snow, which drives the snow-albedo feedback on glaciers (<a href="#black-carbon">see the results</a>)</li>
+          <li><b>Indirect effect:</b> how aerosols change clouds over India, using aircraft observations of aerosols and clouds from IITM's <a href="https://www.tropmet.res.in/~caipeex/">Cloud Aerosol Interaction and Precipitation Enhancement Experiment (CAIPEEX)</a>. Following the approach of <a href="https://doi.org/10.1002/qj.2878">Panicker et al. (2016)</a>, I related cloud droplet size to aerosol loading at a fixed liquid water path, then estimated the change in cloud reflectivity with a radiative transfer model. This work is not yet published.</li>
+          <li>Separated local biomass burning from long-range transport from the Indo-Gangetic Plain with FLEXPART</li>
         </ul>
-        <div class="tags"><span class="tag">Black carbon</span><span class="tag">Radiative forcing</span><span class="tag">FLEXPART</span><span class="tag">Fieldwork</span></div>
+        <div class="tags"><span class="tag">Black carbon</span><span class="tag">Aerosol–cloud interaction</span><span class="tag">CAIPEEX</span><span class="tag">Radiative forcing</span><span class="tag">FLEXPART</span><span class="tag">Fieldwork</span></div>
       </article>
     </div>
   </div>
@@ -435,6 +474,84 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
         <figcaption>Porters carrying instrument boxes across a glacial stream.</figcaption>
       </figure>
     </div>
+
+    <div class="bc" id="black-carbon">
+      <p class="eyebrow">What the measurements showed</p>
+      <h3>Black carbon and the glacier's albedo feedback</h3>
+      <p class="lead">From June to October 2019 we measured black carbon (BC), the soot from fires and engines, next to the Satopanth and Bhagirath-Kharak glaciers at 3,858 m. Hourly values ranged from 12 to 439 ng m⁻³. Levels were highest in June, before the monsoon, and lowest in August, when rain washed the particles out. Transport modelling with FLEXPART and satellite fire counts traced most of it to biomass burning in the valleys and to air arriving from the polluted Indo-Gangetic Plain, Punjab and Haryana.</p>
+      <ul class="bc-stats">
+        <li><b>231 ng m⁻³</b><span>mean BC in June, the highest month (Aug: 118)</span></li>
+        <li><b>17–31%</b><span>share of BC from biomass burning, month to month</span></li>
+        <li><b>7–10 W m⁻²</b><span>extra solar energy absorbed in the air by BC</span></li>
+        <li><b>0.36 → 0.72 K/day</b><span>BC heating near the surface when the ground is fresh snow</span></li>
+      </ul>
+      <div class="bc-figs">
+        <figure class="bc-fig">
+          <h4>Why a little soot matters: the snow-albedo feedback</h4>
+          <p class="sub">Black carbon both warms the air and darkens the snow it lands on.</p>
+          <svg class="loop" viewBox="0 0 560 436" role="img" aria-labelledby="loopT loopD">
+          <title id="loopT">Black carbon snow-albedo feedback loop</title>
+          <desc id="loopD">Black carbon from fires, traffic and the Indo-Gangetic Plain lands on snow. Darker snow absorbs more sunlight, which speeds melting and ageing of the snow. Melting exposes darker ice and debris and concentrates black carbon at the surface, which darkens it further, so the loop repeats. Black carbon in the air also heats the atmosphere above the glacier.</desc>
+          <defs>
+            <marker id="ahA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--s-aged)"/></marker>
+            <marker id="ahM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+          </defs>
+          <!-- inputs -->
+          <rect class="node in" x="14" y="12" width="190" height="56" rx="8"/>
+          <text class="nt" x="26" y="35">Black carbon arrives</text>
+          <text class="ns" x="26" y="54">fires, traffic, Indo-Gangetic Plain</text>
+          <path class="feed" d="M150 70 C170 92 190 100 205 104" marker-end="url(#ahM)"/>
+          <rect class="node in" x="380" y="12" width="166" height="56" rx="8"/>
+          <text class="nt" x="392" y="35">BC in the air</text>
+          <text class="ns" x="392" y="54">heats it ~0.3 K per day</text>
+          <path class="feed" d="M470 70 C480 120 486 150 486 168" marker-end="url(#ahM)"/>
+          <!-- loop nodes -->
+          <rect class="node" x="190" y="86" width="180" height="62" rx="10"/>
+          <text class="nt" x="280" y="111" text-anchor="middle">Snow gets darker</text>
+          <text class="ns" x="280" y="130" text-anchor="middle">lower albedo</text>
+          <rect class="node" x="380" y="176" width="170" height="62" rx="10"/>
+          <text class="nt" x="465" y="201" text-anchor="middle">More sunlight absorbed</text>
+          <text class="ns" x="465" y="220" text-anchor="middle">up to 31 W m⁻² extra</text>
+          <rect class="node" x="190" y="268" width="180" height="62" rx="10"/>
+          <text class="nt" x="280" y="293" text-anchor="middle">Faster melting</text>
+          <text class="ns" x="280" y="312" text-anchor="middle">snow ages, grains grow</text>
+          <rect class="node" x="10" y="176" width="170" height="62" rx="10"/>
+          <text class="nt" x="95" y="196" text-anchor="middle">Darker surface left</text>
+          <text class="ns" x="95" y="213" text-anchor="middle">BC concentrates; ice</text>
+          <text class="ns" x="95" y="228" text-anchor="middle">and debris exposed</text>
+          <!-- loop arcs -->
+          <path class="arc" d="M372 122 C430 128 458 146 464 172" marker-end="url(#ahA)"/>
+          <path class="arc" d="M462 242 C456 272 420 294 374 298" marker-end="url(#ahA)"/>
+          <path class="arc" d="M188 300 C130 296 100 270 96 242" marker-end="url(#ahA)"/>
+          <path class="arc" d="M98 174 C104 140 140 120 186 116" marker-end="url(#ahA)"/>
+          <text class="ctr" x="280" y="204" text-anchor="middle">Positive</text>
+          <text class="ctr" x="280" y="226" text-anchor="middle">feedback</text>
+          <text class="ctr2" x="280" y="246" text-anchor="middle">each turn makes the next stronger</text>
+          <!-- albedo scale -->
+          <text class="ns" x="20" y="372">Surface albedo (share of sunlight reflected)</text>
+          <g font-family="IBM Plex Mono, monospace" font-size="11.5" fill="var(--muted)" text-anchor="middle">
+            <rect x="20" y="382" width="120" height="16" rx="3" fill="#f4f6f8" stroke="var(--line)"/><text x="80" y="413">fresh snow</text><text x="80" y="427">0.7–0.9</text>
+            <rect x="150" y="382" width="120" height="16" rx="3" fill="#b9c0c6" stroke="var(--line)"/><text x="210" y="413">melting snow</text><text x="210" y="427">~0.4</text>
+            <rect x="280" y="382" width="120" height="16" rx="3" fill="#7c8288" stroke="var(--line)"/><text x="340" y="413">Satopanth June</text><text x="340" y="427">0.31</text>
+            <rect x="410" y="382" width="120" height="16" rx="3" fill="#4d5156" stroke="var(--line)"/><text x="470" y="413">Satopanth Aug</text><text x="470" y="427">0.18</text>
+          </g>
+        </svg>
+          <figcaption>Albedo values for fresh and melting snow from the literature; Satopanth values are MODIS-BRDF monthly means from the study.</figcaption>
+        </figure>
+        <figure class="bc-fig" id="sarfFig">
+          <h4>Snow-darkening forcing grows with black carbon</h4>
+          <p class="sub">Extra sunlight absorbed by the snow surface (W m⁻²), modelled with TARTES and SBDART</p>
+          <div class="legend-row"><span><i style="background:var(--s-fresh)"></i>Fresh snow</span><span><i style="background:var(--s-aged)"></i>Aged snow</span></div>
+          <svg class="chart" id="sarf" viewBox="0 0 520 300" role="img" aria-label="Grouped bar chart of snow albedo radiative forcing against black carbon in snow, for fresh and aged snow"></svg>
+          <div class="bc-tip" id="sarfTip"></div>
+          <figcaption>Same amount of BC, roughly three times the effect (2.3 to 4 times here): old, coarse-grained snow lets sunlight penetrate deeper, so impurities absorb more. Fresh snow: grain radius 100 µm, density 150 kg m⁻³. Aged snow: 1000 µm, 500 kg m⁻³.</figcaption>
+          <details><summary>Show the data</summary>
+            <table id="sarfTable"><thead><tr><th>BC in snow (µg kg⁻¹)</th><th>Fresh (W m⁻²)</th><th>Aged (W m⁻²)</th></tr></thead><tbody></tbody></table>
+          </details>
+        </figure>
+      </div>
+      <p class="note">Satopanth is largely covered in rock debris, so how much this feedback speeds up melting depends on the thickness of that debris. Winter observations are needed to pin down the effect. Details: Sandeep, K. et al. (2022), <i>Black carbon over a high altitude Central Himalayan Glacier: Variability, transport, and radiative impacts</i>, Environmental Research 204, 112017. <a href="https://doi.org/10.1016/j.envres.2021.112017">DOI</a></p>
+    </div>
   </div>
 </section>
 
@@ -526,5 +643,42 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
   </div>
 </footer>
 
+<script>
+(function(){
+  var svg=document.getElementById('sarf'); if(!svg) return;
+  var NS='http://www.w3.org/2000/svg';
+  var bc=[25,50,75,100,125,150,175,200];
+  var fresh=[1.4,2.5,4.4,6.4,8.2,10.0,11.0,11.4];
+  var aged=[3.2,10.5,15.3,19.6,23.2,27.5,29.2,31.1];
+  var W=520,H=300,L=44,R=74,T=14,B=44,ymax=35;
+  var pw=W-L-R, ph=H-T-B, gw=pw/bc.length, bw=Math.min(18,(gw-10)/2);
+  function el(t,a,p){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e;}
+  function Y(v){return T+ph*(1-v/ymax);}
+  [0,10,20,30].forEach(function(v){el('line',{x1:L,x2:L+pw,y1:Y(v),y2:Y(v),'class':'grid'});var t=el('text',{x:L-8,y:Y(v)+4,'text-anchor':'end','class':'ax'});t.textContent=v;});
+  var yl=el('text',{x:14,y:T+ph/2,'class':'ax',transform:'rotate(-90 14 '+(T+ph/2)+')','text-anchor':'middle'});yl.textContent='W m⁻²';
+  function bar(x,v,col){var y=Y(v),h=T+ph-y,r=Math.min(4,h);
+    return el('path',{d:'M'+x+' '+(T+ph)+' V'+(y+r)+' Q'+x+' '+y+' '+(x+r)+' '+y+' H'+(x+bw-r)+' Q'+(x+bw)+' '+y+' '+(x+bw)+' '+(y+r)+' V'+(T+ph)+' Z',fill:col});}
+  var tip=document.getElementById('sarfTip'), fig=document.getElementById('sarfFig');
+  bc.forEach(function(c,i){
+    var cx=L+gw*i+gw/2, x1=cx-bw-1, x2=cx+1;
+    bar(x1,fresh[i],'var(--s-fresh)'); bar(x2,aged[i],'var(--s-aged)');
+    var t=el('text',{x:cx,y:T+ph+18,'text-anchor':'middle','class':'ax'});t.textContent=c;
+    var hit=el('rect',{x:L+gw*i,y:T,width:gw,height:ph,'class':'hit'});
+    hit.addEventListener('mousemove',function(e){
+      tip.innerHTML='<b>'+c+' µg kg⁻¹ BC</b><br>Fresh snow: '+fresh[i].toFixed(1)+' W m⁻²<br>Aged snow: '+aged[i].toFixed(1)+' W m⁻²';
+      var r=fig.getBoundingClientRect(); var x=e.clientX-r.left+12, y=e.clientY-r.top-10;
+      if(x+tip.offsetWidth>r.width-6) x=e.clientX-r.left-tip.offsetWidth-12;
+      tip.style.left=x+'px'; tip.style.top=y+'px'; tip.style.opacity=1;});
+    hit.addEventListener('mouseleave',function(){tip.style.opacity=0;});
+  });
+  var xl=el('text',{x:L+pw/2,y:H-6,'text-anchor':'middle','class':'ax'});xl.textContent='Black carbon in snow (µg kg⁻¹)';
+  // direct labels on the last group
+  var lx=L+pw+6;
+  var a=el('text',{x:lx,y:Y(aged[7])+4,'class':'lab'});a.textContent='Aged 31.1';
+  var f=el('text',{x:lx,y:Y(fresh[7])+4,'class':'lab'});f.textContent='Fresh 11.4';
+  var tb=document.querySelector('#sarfTable tbody');
+  bc.forEach(function(c,i){var tr=document.createElement('tr');tr.innerHTML='<td>'+c+'</td><td>'+fresh[i].toFixed(1)+'</td><td>'+aged[i].toFixed(1)+'</td>';tb.appendChild(tr);});
+})();
+</script>
 </body>
 </html>
